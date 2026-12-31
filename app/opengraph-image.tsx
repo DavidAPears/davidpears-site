@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import { ImageResponse } from "next/og";
 
 import { profile } from "@/content/site";
@@ -35,19 +38,18 @@ const SINGLES = [
   { x: 740, y: 270 },
 ];
 
+/**
+ * Read from disk, not from Google.
+ *
+ * This used to fetch the css2 API at build time and pull the TTF it named.
+ * It was wrapped in a catch so it could not break a build, which made it
+ * worse: when Google did not answer, the card quietly rendered in a default
+ * face and nothing said so. Satori needs TrueType rather than woff2, so this
+ * is a separate file from the three the site itself uses.
+ */
 async function archivo() {
-  // Google serves the binary from a stable URL; if it is unreachable at build
-  // time the card still renders, just in the default face.
   try {
-    const css = await fetch(
-      "https://fonts.googleapis.com/css2?family=Archivo:wght@700&display=swap",
-      { headers: { "User-Agent": "Mozilla/5.0" } },
-    ).then((r) => r.text());
-
-    const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
-    if (!url) return null;
-
-    return await fetch(url).then((r) => r.arrayBuffer());
+    return await readFile(join(process.cwd(), "app/fonts/archivo-700.ttf"));
   } catch {
     return null;
   }
