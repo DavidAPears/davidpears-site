@@ -1,0 +1,91 @@
+# Catches rot before it costs a deploy.
+#
+# On 31 December 2026 a deploy failed because Vercel's build cache had gone two
+# months stale and Turbopack could no longer resolve its own internal font
+# module. The site stayed up, serving the previous build, so nothing looked
+# wrong until a change needed to ship. That is the failure this guards against:
+# a build that quietly stops working while nobody is deploying.
+#
+# "build" proves the code still builds from a clean install on a clean machine.
+# "live" proves the deployed site is actually answering.
+#
+# Both run nightly. A failure emails the repository owner.
+
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 06:00 UTC daily
+  workflow_dispatch: # and on demand, from the Actions tab
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    name: Clean build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      # No cache, deliberately. A cached install cannot catch the rot that
+      # a cached install caused.
+      - run: npm ci
+      - run: npm run verify
+      - run: npm run build
+
+  live:
+    name: Live site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every route answers 200
+        run: |
+          fail=0
+          for path in \
+            / \
+            /work/rost \
+            /work/navisavi \
+            /work/indeez \
+            /about \
+            /freelance \
+            /sitemap.xml \
+            /robots.txt \
+            /opengraph-image \
+            /cv/david-pears-cv.pdf \
+            /67126197e0f24a39b4ccdf1dbc72ff52.txt
+          do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "https://davidpears.com$path")
+            if [ "$code" = "200" ]; then
+              echo "ok   $code  $path"
+            else
+              echo "FAIL $code  $path"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: Outbound links still resolve
+        run: |
+          fail=0
+          for url in \
+            https://rost.fyi/ \
+            https://indeez.world/ \
+            https://navi-savi.com/ \
+            https://www.navisavitravel.com/ \
+            https://www.navisavitravel.com/moats
+          do
+            # A browser user agent: navi-savi.com answers 403 to default curl.
+            code=$(curl -s -o /dev/null -L --max-time 30 \
+              -A "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+              -w "%{http_code}" "$url")
+            if [ "$code" = "200" ]; then
+              echo "ok   $code  $url"
+            else
+              echo "FAIL $code  $url"
+              fail=1
+            fi
+          done
+          exit $fail

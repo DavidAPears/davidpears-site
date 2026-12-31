@@ -48,3 +48,6 @@ public/images/**/*-placeholder.png
 
 # original screen recordings: tens of MB each, compressed copies ship instead
 /media-source
+
+# local agent settings
+.claude/settings.local.json
