@@ -34,9 +34,15 @@ jobs:
           # resolve Turbopack's internal font module. CI pins, Vercel decides.
           node-version: 22
 
-      # No cache, deliberately. A cached install cannot catch the rot that
-      # a cached install caused.
+      # No cache, deliberately: a fresh install is the point.
       - run: npm ci
+
+      # Next generates LayoutProps and friends into .next/types. Without this,
+      # typecheck fails on a clean checkout with "Cannot find name
+      # 'LayoutProps'", which is exactly what the first runs of this workflow
+      # did. It passes locally only because .next already exists there.
+      - run: npx next typegen
+
       - run: npm run verify
       - run: npm run build
 
