@@ -1,25 +1,44 @@
 import type { Metadata } from "next";
-import { Archivo, Chivo_Mono, Instrument_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import StructuredData from "@/components/StructuredData";
 import "./globals.css";
 
+/*
+ * Self-hosted rather than next/font/google, deliberately.
+ *
+ * next/font/google downloads from Google on every build. Under Turbopack a
+ * font URL carrying & parameters gets split at those characters, and the build
+ * dies with "Module not found: @vercel/turbopack-next/internal/font/google/font"
+ * while the real fetch error is only a warning. It is non-deterministic: the
+ * same commit builds or fails depending on what Google answers. Patched in
+ * Next 16.4.3, but self-hosting removes the network from the build entirely,
+ * which is the better property to have.
+ *
+ * These are the latin-subset variable files straight from fonts.gstatic.com.
+ * See app/fonts/README.md to refresh them.
+ */
+
 // Archivo carries a width axis, which is what makes the display type expanded
 // rather than merely large.
-const archivo = Archivo({
+const archivo = localFont({
+  src: "./fonts/archivo.woff2",
   variable: "--font-archivo",
-  subsets: ["latin"],
-  axes: ["wdth"],
+  weight: "100 900",
+  display: "swap",
 });
 
-const instrument = Instrument_Sans({
+const instrument = localFont({
+  src: "./fonts/instrument-sans.woff2",
   variable: "--font-instrument",
-  subsets: ["latin"],
+  weight: "400 700",
+  display: "swap",
 });
 
-const chivoMono = Chivo_Mono({
+const chivoMono = localFont({
+  src: "./fonts/chivo-mono.woff2",
   variable: "--font-chivo",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "100 900",
+  display: "swap",
 });
 
 const DESCRIPTION =
