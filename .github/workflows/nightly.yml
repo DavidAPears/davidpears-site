@@ -29,7 +29,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: package.json
+          # Pinned here rather than in package.json: an engines field changes
+          # which build image Vercel uses, and Vercel's Node 22 image could not
+          # resolve Turbopack's internal font module. CI pins, Vercel decides.
+          node-version: 22
 
       # No cache, deliberately. A cached install cannot catch the rot that
       # a cached install caused.
